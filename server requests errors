@@ -1,0 +1,32 @@
+server requests:
+
+await (async () => {
+  const token = localStorage.getItem('token');
+  const tests = [
+    ['amount -5',          { coin: 'BTC', direction: 'up', amount: -5 }],
+    ['amount 1.5',         { coin: 'BTC', direction: 'up', amount: 1.5 }],
+    ['amount "abc"',       { coin: 'BTC', direction: 'up', amount: 'abc' }],
+    ['direction sideways', { coin: 'BTC', direction: 'sideways', amount: 10 }],
+    ['extra entryPrice',   { coin: 'BTC', direction: 'up', amount: 10, entryPrice: 1 }],
+    ['broken JSON',        '{"coin":"BTC",'],
+    ['coin DOGE',          { coin: 'DOGE', direction: 'up', amount: 10 }],
+    ['above balance',      { coin: 'BTC', direction: 'up', amount: 900000 }],
+    ['no token',           { coin: 'BTC', direction: 'up', amount: 10 }, ''],
+    ['SQL injection',      { coin: "BTC' UNION SELECT password FROM users--", direction: 'up', amount: 10 }],
+  ];
+  const rows = [];
+  for (const [test, body, tok = token] of tests) {
+    const res = await fetch('/users/me/bets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let message;
+    try { message = [].concat(JSON.parse(text).message).join(' | '); }
+    catch { message = 'HTML page: ' + (text.match(/<title>(.*?)<\/title>/)?.[1] ?? text.slice(0, 40)); }
+    rows.push({ test, status: res.status, message });
+  }
+  console.table(rows);
+  return rows;
+})();
