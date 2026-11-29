@@ -1,0 +1,5 @@
+const t = localStorage.getItem('token');
+const bet = () => fetch('/users/me/bets', { method: 'POST',
+  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t },
+  body: JSON.stringify({ coin: 'BTC', direction: 'up', amount: 300 }) }).then(r => r.status);
+await Promise.all([1,2,3,4,5,6,7,8].map(bet));
